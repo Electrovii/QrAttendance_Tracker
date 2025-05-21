@@ -21,7 +21,7 @@
                                 <div class="card-body">
                                     <h4><i class="fas fa-user-shield"></i> Admin Access</h4>
                                     <p>Generate QR codes for attendance sessions and view attendance records</p>
-                                    <a href="{{ url_for('login') }}" class="btn btn-primary">
+                                    <a href="{{ url_for('admin_login') }}" class="btn btn-primary">
                                         <i class="fas fa-sign-in-alt"></i> Admin Login
                                     </a>
                                 </div>
@@ -30,9 +30,11 @@
                         <div class="col-md-6 mb-3">
                             <div class="card h-100">
                                 <div class="card-body">
-                                    <h4><i class="fas fa-users"></i> Students</h4>
-                                    <p>Scan the QR code shared by your instructor to mark your attendance</p>
-                                    <p><small>No login required - just scan the QR code</small></p>
+                                    <h4><i class="fas fa-list"></i> View Attendance</h4>
+                                    <p>View all attendance records for all sessions</p>
+                                    <a href="{{ url_for('get_attendance') }}" class="btn btn-info">
+                                        <i class="fas fa-list"></i> View Attendance Records
+                                    </a>
                                 </div>
                             </div>
                         </div>
