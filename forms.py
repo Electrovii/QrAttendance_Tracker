@@ -17,6 +17,10 @@ class AttendanceForm(FlaskForm):
                                        Regexp('^\d+$', message="Student ID must contain only numbers"),
                                        Length(min=3, max=20, 
                                              message="Student ID must be between 3 and 20 characters")])
+    reg_number = StringField('Registration Number', 
+                           validators=[DataRequired(), 
+                                      Length(min=3, max=30, 
+                                            message="Registration number must be between 3 and 30 characters")])
     name = StringField('Full Name', 
                       validators=[DataRequired(), 
                                  Length(min=3, max=100, 

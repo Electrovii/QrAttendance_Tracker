@@ -103,6 +103,7 @@ def scan(token):
     
     if form.validate_on_submit():
         student_id = form.student_id.data
+        reg_number = form.reg_number.data
         name = form.name.data
         
         # Check if student has already marked attendance for this session
@@ -118,6 +119,7 @@ def scan(token):
         attendance = Attendance(
             session_id=session_obj.id,
             student_id=student_id,
+            reg_number=reg_number,
             name=name,
             timestamp=datetime.now()
         )

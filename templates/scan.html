@@ -29,6 +29,17 @@
                         {% endif %}
                     </div>
                     <div class="mb-3">
+                        {{ form.reg_number.label(class="form-label") }}
+                        {{ form.reg_number(class="form-control", placeholder="Enter your registration number") }}
+                        {% if form.reg_number.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.reg_number.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
                         {{ form.name.label(class="form-label") }}
                         {{ form.name(class="form-control", placeholder="Enter your full name") }}
                         {% if form.name.errors %}

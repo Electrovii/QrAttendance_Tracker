@@ -22,6 +22,7 @@
                         <tr>
                             <th>Session</th>
                             <th>Student ID</th>
+                            <th>Registration Number</th>
                             <th>Name</th>
                             <th>Timestamp</th>
                         </tr>
@@ -33,6 +34,7 @@
                                     <tr>
                                         <td>{{ session.name }}</td>
                                         <td>{{ attendance.student_id }}</td>
+                                        <td>{{ attendance.reg_number }}</td>
                                         <td>{{ attendance.name }}</td>
                                         <td>{{ attendance.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
                                     </tr>
@@ -40,7 +42,7 @@
                             {% else %}
                                 <tr>
                                     <td>{{ session.name }}</td>
-                                    <td colspan="3" class="text-center text-muted">No attendances recorded</td>
+                                    <td colspan="4" class="text-center text-muted">No attendances recorded</td>
                                 </tr>
                             {% endif %}
                         {% endfor %}

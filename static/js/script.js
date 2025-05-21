@@ -67,7 +67,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             
-            let csv = 'Session,Student ID,Name,Timestamp\n';
+            let csv = 'Session,Student ID,Registration Number,Name,Timestamp\n';
             
             // Loop through each row
             for (let i = 0; i < rows.length; i++) {
