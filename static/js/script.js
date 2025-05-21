@@ -2,6 +2,35 @@
 
 // Wait for DOM to be fully loaded
 document.addEventListener('DOMContentLoaded', function() {
+    // QR Code expiration countdown timer
+    const countdownEl = document.getElementById('countdown');
+    if (countdownEl) {
+        let timeLeft = 5 * 60; // 5 minutes in seconds
+        
+        const countdownTimer = setInterval(function() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            
+            // Format time as MM:SS
+            countdownEl.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Decrease time
+            timeLeft--;
+            
+            // Add warning class when under 1 minute
+            if (timeLeft < 60) {
+                countdownEl.classList.add('text-danger');
+                countdownEl.classList.add('fw-bold');
+            }
+            
+            // If timer reaches 0, show alert and reload
+            if (timeLeft < 0) {
+                clearInterval(countdownTimer);
+                alert('This QR code has expired! Please generate a new one.');
+                location.reload();
+            }
+        }, 1000);
+    }
     // QR Code download functionality
     const downloadQrBtn = document.getElementById('download-qr');
     if (downloadQrBtn) {

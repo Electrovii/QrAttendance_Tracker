@@ -133,8 +133,9 @@ def scan(token):
         # Get the user's IP address
         ip_address = request.remote_addr
         # For proxied requests (e.g., behind a load balancer)
-        if request.headers.get('X-Forwarded-For'):
-            ip_address = request.headers.get('X-Forwarded-For').split(',')[0].strip()
+        forwarded_for = request.headers.get('X-Forwarded-For')
+        if forwarded_for:
+            ip_address = forwarded_for.split(',')[0].strip()
         
         # Check if student has already marked attendance for this session
         existing_attendance = Attendance.query.filter_by(
