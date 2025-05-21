@@ -34,7 +34,6 @@ class AttendanceForm(FlaskForm):
     """Form for students to mark attendance"""
     student_id = StringField('Student ID', 
                             validators=[DataRequired(), 
-                                       Regexp('^\d+$', message="Student ID must contain only numbers"),
                                        Length(min=3, max=20, 
                                              message="Student ID must be between 3 and 20 characters")])
     reg_number = StringField('Registration Number', 
