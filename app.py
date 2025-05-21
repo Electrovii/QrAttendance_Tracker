@@ -6,6 +6,7 @@ import base64
 import uuid
 from datetime import datetime, timedelta
 from flask import Flask, render_template, redirect, url_for, request, flash, session
+from urllib.parse import urlparse
 from flask_login import LoginManager, login_user, logout_user, current_user, login_required
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
@@ -23,6 +24,8 @@ db = SQLAlchemy(model_class=Base)
 # Create the app
 app = Flask(__name__)
 app.secret_key = os.environ.get("SESSION_SECRET", "dev_secret_key")
+# Default admin password - should be changed in production
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)  # needed for url_for to generate with https
 
 # Configure the database
@@ -55,7 +58,35 @@ with app.app_context():
 @app.route('/')
 def index():
     """Home page with link to generate QR and view attendance"""
-    return render_template('generate_qr.html', form=SessionForm())
+    is_admin = session.get('is_admin', False)
+    if is_admin:
+        return render_template('generate_qr.html', form=SessionForm())
+    return render_template('index.html')
+
+@app.route('/admin', methods=['GET', 'POST'])
+def admin_login():
+    """Admin login route"""
+    if session.get('is_admin'):
+        return redirect(url_for('generate_qr'))
+    
+    if request.method == 'POST':
+        password = request.form.get('password')
+        
+        if password == ADMIN_PASSWORD:
+            session['is_admin'] = True
+            flash('Login successful! You can now generate QR codes.', 'success')
+            return redirect(url_for('generate_qr'))
+        else:
+            flash('Invalid admin password. Please try again.', 'danger')
+    
+    return render_template('admin_login.html')
+
+@app.route('/logout')
+def logout():
+    """Admin logout route"""
+    session.pop('is_admin', None)
+    flash('You have been logged out', 'info')
+    return redirect(url_for('index'))
 
 @app.route('/generate_qr', methods=['GET', 'POST'])
 def generate_qr():
