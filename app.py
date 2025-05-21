@@ -1,0 +1,159 @@
+import os
+import logging
+import qrcode
+import io
+import base64
+import uuid
+from datetime import datetime
+from flask import Flask, render_template, redirect, url_for, request, flash, session
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import DeclarativeBase
+from werkzeug.middleware.proxy_fix import ProxyFix
+from forms import AttendanceForm, SessionForm
+
+# Configure logging
+logging.basicConfig(level=logging.DEBUG)
+
+class Base(DeclarativeBase):
+    pass
+
+db = SQLAlchemy(model_class=Base)
+
+# Create the app
+app = Flask(__name__)
+app.secret_key = os.environ.get("SESSION_SECRET", "dev_secret_key")
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)  # needed for url_for to generate with https
+
+# Configure the database
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///attendance.db")
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_recycle": 300,
+    "pool_pre_ping": True,
+}
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+# Initialize the app with the extension
+db.init_app(app)
+
+with app.app_context():
+    # Import models
+    from models import Session, Attendance
+    db.create_all()
+
+@app.route('/')
+def index():
+    """Home page with link to generate QR and view attendance"""
+    return render_template('generate_qr.html', form=SessionForm())
+
+@app.route('/generate_qr', methods=['GET', 'POST'])
+def generate_qr():
+    """Generate a QR code for a specific session"""
+    form = SessionForm()
+    
+    if form.validate_on_submit():
+        session_name = form.session_name.data
+        
+        # Check if session already exists
+        existing_session = Session.query.filter_by(name=session_name).first()
+        if existing_session:
+            # Use the existing token if session exists
+            token = existing_session.token
+        else:
+            # Generate new token and create session
+            token = str(uuid.uuid4())
+            new_session = Session(name=session_name, token=token, created_at=datetime.now())
+            db.session.add(new_session)
+            db.session.commit()
+            logging.debug(f"Created new session: {session_name} with token: {token}")
+        
+        # Generate QR code
+        qr = qrcode.QRCode(
+            version=1,
+            error_correction=qrcode.constants.ERROR_CORRECT_L,
+            box_size=10,
+            border=4,
+        )
+        url = url_for('scan', token=token, _external=True)
+        qr.add_data(url)
+        qr.make(fit=True)
+        
+        img = qr.make_image(fill_color="black", back_color="white")
+        
+        # Convert image to base64 to embed in HTML
+        buffered = io.BytesIO()
+        img.save(buffered)
+        img_str = base64.b64encode(buffered.getvalue()).decode()
+        
+        return render_template('generate_qr.html', form=form, img_data=img_str, 
+                               session_name=session_name, url=url)
+    
+    return render_template('generate_qr.html', form=form)
+
+@app.route('/scan/<token>', methods=['GET', 'POST'])
+def scan(token):
+    """Form for students to mark attendance"""
+    # Find session by token
+    session_obj = Session.query.filter_by(token=token).first()
+    
+    if not session_obj:
+        flash('Invalid session token', 'danger')
+        return redirect(url_for('index'))
+    
+    form = AttendanceForm()
+    
+    if form.validate_on_submit():
+        student_id = form.student_id.data
+        name = form.name.data
+        
+        # Check if student has already marked attendance for this session
+        existing_attendance = Attendance.query.filter_by(
+            session_id=session_obj.id, student_id=student_id
+        ).first()
+        
+        if existing_attendance:
+            flash('You have already marked attendance for this session', 'warning')
+            return redirect(url_for('scan', token=token))
+        
+        # Record new attendance
+        attendance = Attendance(
+            session_id=session_obj.id,
+            student_id=student_id,
+            name=name,
+            timestamp=datetime.now()
+        )
+        db.session.add(attendance)
+        db.session.commit()
+        logging.debug(f"Recorded attendance for {name} (ID: {student_id}) in session: {session_obj.name}")
+        
+        flash('Attendance marked successfully!', 'success')
+        return redirect(url_for('success'))
+    
+    return render_template('scan.html', form=form, session=session_obj)
+
+@app.route('/success')
+def success():
+    """Success page after marking attendance"""
+    return render_template('success.html')
+
+@app.route('/get_attendance', methods=['GET'])
+def get_attendance():
+    """View all attendance records"""
+    # Get all sessions
+    sessions = Session.query.all()
+    
+    # For each session, get attendance records
+    attendance_data = {}
+    for session_obj in sessions:
+        attendance_data[session_obj] = Attendance.query.filter_by(session_id=session_obj.id).all()
+    
+    return render_template('attendance_list.html', attendance_data=attendance_data)
+
+@app.errorhandler(404)
+def page_not_found(e):
+    """Handle 404 errors"""
+    return render_template('base.html', error="Page not found"), 404
+
+@app.errorhandler(500)
+def server_error(e):
+    """Handle 500 errors"""
+    return render_template('base.html', error="Internal server error"), 500
