@@ -6,10 +6,11 @@ import base64
 import uuid
 from datetime import datetime, timedelta
 from flask import Flask, render_template, redirect, url_for, request, flash, session
+from flask_login import LoginManager, login_user, logout_user, current_user, login_required
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
 from werkzeug.middleware.proxy_fix import ProxyFix
-from forms import AttendanceForm, SessionForm
+from forms import AttendanceForm, SessionForm, LoginForm, RegistrationForm
 
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
@@ -35,9 +36,20 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 # Initialize the app with the extension
 db.init_app(app)
 
+# Initialize login manager
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+login_manager.login_message = 'Please log in to access this page'
+login_manager.login_message_category = 'warning'
+
+@login_manager.user_loader
+def load_user(id):
+    return Admin.query.get(int(id))
+
 with app.app_context():
     # Import models
-    from models import Session, Attendance
+    from models import Session, Attendance, Admin
     db.create_all()
 
 @app.route('/')

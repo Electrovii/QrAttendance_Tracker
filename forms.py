@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, SubmitField
-from wtforms.validators import DataRequired, Length, Regexp
+from wtforms import StringField, SubmitField, PasswordField, BooleanField
+from wtforms.validators import DataRequired, Length, Regexp, EqualTo
 
 class SessionForm(FlaskForm):
     """Form for creating a new session"""
@@ -9,6 +9,26 @@ class SessionForm(FlaskForm):
                                            Length(min=3, max=100, 
                                                  message="Session name must be between 3 and 100 characters")])
     submit = SubmitField('Generate QR Code')
+
+class LoginForm(FlaskForm):
+    """Admin login form"""
+    username = StringField('Username', validators=[DataRequired()])
+    password = PasswordField('Password', validators=[DataRequired()])
+    remember_me = BooleanField('Remember Me')
+    submit = SubmitField('Sign In')
+
+class RegistrationForm(FlaskForm):
+    """Admin registration form"""
+    username = StringField('Username', validators=[DataRequired(),
+                                                 Length(min=3, max=64,
+                                                       message="Username must be between 3 and 64 characters")])
+    password = PasswordField('Password', validators=[DataRequired(),
+                                                   Length(min=8,
+                                                         message="Password must be at least 8 characters")])
+    password2 = PasswordField('Confirm Password', 
+                             validators=[DataRequired(),
+                                        EqualTo('password', message="Passwords must match")])
+    submit = SubmitField('Register')
 
 class AttendanceForm(FlaskForm):
     """Form for students to mark attendance"""
