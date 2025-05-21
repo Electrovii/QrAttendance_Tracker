@@ -25,6 +25,7 @@
                             <th>Registration Number</th>
                             <th>Name</th>
                             <th>Timestamp</th>
+                            <th>IP Address</th>
                         </tr>
                     </thead>
                     <tbody id="attendanceTable">
@@ -37,6 +38,7 @@
                                         <td>{{ attendance.reg_number }}</td>
                                         <td>{{ attendance.name }}</td>
                                         <td>{{ attendance.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                                        <td>{{ attendance.ip_address or 'Not recorded' }}</td>
                                     </tr>
                                 {% endfor %}
                             {% else %}

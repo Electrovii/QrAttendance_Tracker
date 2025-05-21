@@ -4,7 +4,7 @@ import qrcode
 import io
 import base64
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from flask import Flask, render_template, redirect, url_for, request, flash, session
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
@@ -55,16 +55,30 @@ def generate_qr():
         
         # Check if session already exists
         existing_session = Session.query.filter_by(name=session_name).first()
+        
+        # Set expiration time (5 minutes from now)
+        expiration_time = datetime.now() + timedelta(minutes=5)
+        
         if existing_session:
-            # Use the existing token if session exists
+            # Update the existing session with new expiration time
+            existing_session.expires_at = expiration_time
+            existing_session.is_active = True
             token = existing_session.token
+            db.session.commit()
+            logging.debug(f"Updated session: {session_name} with new expiration time: {expiration_time}")
         else:
             # Generate new token and create session
             token = str(uuid.uuid4())
-            new_session = Session(name=session_name, token=token, created_at=datetime.now())
+            new_session = Session(
+                name=session_name, 
+                token=token, 
+                created_at=datetime.now(),
+                expires_at=expiration_time,
+                is_active=True
+            )
             db.session.add(new_session)
             db.session.commit()
-            logging.debug(f"Created new session: {session_name} with token: {token}")
+            logging.debug(f"Created new session: {session_name} with token: {token}, expires at: {expiration_time}")
         
         # Generate QR code
         qr = qrcode.QRCode(
@@ -99,12 +113,28 @@ def scan(token):
         flash('Invalid session token', 'danger')
         return redirect(url_for('index'))
     
+    # Check if the session has expired (5 minutes)
+    if session_obj.is_expired():
+        flash('This QR code has expired. Please ask for a new one.', 'warning')
+        return redirect(url_for('index'))
+    
+    # Check if the session is still active
+    if not session_obj.is_active:
+        flash('This attendance session is no longer active.', 'warning')
+        return redirect(url_for('index'))
+    
     form = AttendanceForm()
     
     if form.validate_on_submit():
         student_id = form.student_id.data
         reg_number = form.reg_number.data
         name = form.name.data
+        
+        # Get the user's IP address
+        ip_address = request.remote_addr
+        # For proxied requests (e.g., behind a load balancer)
+        if request.headers.get('X-Forwarded-For'):
+            ip_address = request.headers.get('X-Forwarded-For').split(',')[0].strip()
         
         # Check if student has already marked attendance for this session
         existing_attendance = Attendance.query.filter_by(
@@ -115,17 +145,18 @@ def scan(token):
             flash('You have already marked attendance for this session', 'warning')
             return redirect(url_for('scan', token=token))
         
-        # Record new attendance
+        # Record new attendance with IP address
         attendance = Attendance(
             session_id=session_obj.id,
             student_id=student_id,
             reg_number=reg_number,
             name=name,
-            timestamp=datetime.now()
+            timestamp=datetime.now(),
+            ip_address=ip_address
         )
         db.session.add(attendance)
         db.session.commit()
-        logging.debug(f"Recorded attendance for {name} (ID: {student_id}) in session: {session_obj.name}")
+        logging.debug(f"Recorded attendance for {name} (ID: {student_id}) in session: {session_obj.name} from IP: {ip_address}")
         
         flash('Attendance marked successfully!', 'success')
         return redirect(url_for('success'))
