@@ -91,12 +91,13 @@ def generate_qr():
     
     if form.validate_on_submit():
         session_name = form.session_name.data
+        duration_minutes = form.duration_minutes.data
         
         # Check if session already exists
         existing_session = Session.query.filter_by(name=session_name).first()
         
-        # Set expiration time (5 minutes from now)
-        expiration_time = datetime.now() + timedelta(minutes=5)
+        # Set expiration time based on user input
+        expiration_time = datetime.now() + timedelta(minutes=duration_minutes)
         
         if existing_session:
             # Update the existing session with new expiration time
@@ -138,7 +139,7 @@ def generate_qr():
         img_str = base64.b64encode(buffered.getvalue()).decode()
         
         return render_template('generate_qr.html', form=form, img_data=img_str, 
-                               session_name=session_name, url=url)
+                               session_name=session_name, url=url, duration=duration_minutes)
     
     return render_template('generate_qr.html', form=form)
 

@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, SubmitField, PasswordField, BooleanField
-from wtforms.validators import DataRequired, Length, Regexp, EqualTo
+from wtforms import StringField, SubmitField, PasswordField, BooleanField, IntegerField
+from wtforms.validators import DataRequired, Length, Regexp, EqualTo, NumberRange
 
 class SessionForm(FlaskForm):
     """Form for creating a new session"""
@@ -8,6 +8,11 @@ class SessionForm(FlaskForm):
                                validators=[DataRequired(), 
                                            Length(min=3, max=100, 
                                                  message="Session name must be between 3 and 100 characters")])
+    duration_minutes = IntegerField('Duration (minutes)', 
+                                  validators=[DataRequired(),
+                                            NumberRange(min=1, max=120, 
+                                                      message="Duration must be between 1 and 120 minutes")],
+                                  default=5)
     submit = SubmitField('Generate QR Code')
 
 class LoginForm(FlaskForm):
