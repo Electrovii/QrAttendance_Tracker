@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // QR Code expiration countdown timer
     const countdownEl = document.getElementById('countdown');
     if (countdownEl) {
-        let timeLeft = 5 * 60; // 5 minutes in seconds
+        let timeLeft = 10 * 60; // 10 minutes in seconds
         
         const countdownTimer = setInterval(function() {
             const minutes = Math.floor(timeLeft / 60);
